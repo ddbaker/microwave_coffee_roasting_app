@@ -1,0 +1,22 @@
+<header class="mast"><div class="brand"><span class="roast-icon" aria-hidden="true">◒</span><h1>Roast log</h1></div><div class="tools"><a id="export" download="roast-log.json" data-act="export" href="#">Export JSON</a><button data-act="options">Log options</button></div></header>
+<section class="console" aria-label="Roast controls">
+  <div class="dial" aria-label="Step timers">
+    <div id="heat-face"><span>Microwave</span><output id="heat">00:00</output></div>
+    <div id="rest-face"><span>Interval</span><output id="rest">00:00</output></div>
+  </div>
+  <div class="step-panel"><div class="step-label">Current step</div><div id="step">00</div>
+    <button id="advance" class="primary" data-act="advance">Start step</button>
+  </div>
+  <div class="session-panel"><span class="phase" id="phase">Ready</span><button id="finish" data-act="finish" disabled>Finish roasting</button></div>
+</section>
+<section aria-labelledby="log-title"><div class="table-title"><h2 id="log-title">Step log</h2><span id="row-count"></span></div>
+<div id="log-scroll" tabindex="0" aria-label="Scrollable step log"><table><thead><tr>
+<th scope="col" title="Row validity and step number">#</th><th scope="col">Power <small>(W)</small></th>
+<th scope="col">MicW <small>(s)</small></th><th scope="col">Vol <small>(ml)</small></th>
+<th scope="col">Intv <small>(s)</small></th><th scope="col">Temp <small id='temp-unit'>(°C)</small></th>
+<th scope="col">Mass <small id='mass-unit'>(g)</small></th><th scope="col">Obs.M</th>
+</tr></thead><tbody id="rows"></tbody></table></div></section>
+<div class="foot"><span id="saved" role="status"></span><span id="message" role="status"></span></div>
+<dialog id="dialog" aria-labelledby="edit-title">
+<form id="editor"><header><h2 id="edit-title"></h2><button type="button" class="close" aria-label="Close" data-act="close">×</button></header>
+<div id="fields"></div><p id="edit-error" role="alert"></p><footer id="actions"></footer></form></dialog>
