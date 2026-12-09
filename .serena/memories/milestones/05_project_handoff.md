@@ -1,0 +1,3 @@
+2026-11-24 新プロジェクトでの引き継ぎ。作業ルートは D:/devel/microwave_coffee_roasting_app。Serena は絶対パスで開く（登録名 microwave-roast-prototype-no2、言語 rust）。元の ZIP 内の APP_HANDOFF_JA.md と、現行リポジトリの README.md、DECISIONS_JA.md、milestones/01_requirements から 04_validation までを照合した。開始時の Git は main の 4aeaa84e75de6177c8f627d0f3b08a6bcb7090bb、差分なし、リモート未設定。仕様原本は D:/devel/microwave_coffee_roasting_manual/_com_gpt/roasting_app/coffee_roasting_webapp_ui_explained にある。改修内容に応じて該当の仕様原本を参照する。
+前回の検証実績は Rust 単体テスト4件・リリースビルド、Chrome でステップ23までと24への再開。最終 HTML の °F・oz、初期行の強調、丸い Finish を含む Chrome 通し再試験、Firefox での実起動・操作、実焙煎での確認は未検証。この引き継ぎではビルド・動作試験を再実行していない。
+次の改良はユーザー指定を待つ。Rust の読み書き・検索には極力 Serena REPL を使い、意味のある区切りで進捗を伝え memory を更新する。会話・開発文書は日本語、UI は英語、観察入力は UTF-8。

@@ -85,12 +85,37 @@ dialog footer button { font-size: .86rem; }
 .wheel { padding: 64px 0; height: 160px; overflow-y: scroll; scroll-snap-type: y mandatory; border: 1px solid #b5c0b2; border-radius: 8px; background: linear-gradient(to bottom,#eee 0%,#fff 39%,#deebdc 40%,#deebdc 60%,#fff 61%,#eee 100%); }
 .wheel button { display: block; width: 100%; padding: 0; height: 32px; border: 0; background: transparent; scroll-snap-align: center; font-family: var(--mono); }
 .wheel button[aria-selected=true] { font-weight: 750; }
-@media (max-width: 600px) {
+@media (prefers-reduced-motion: no-preference) {
+ html { scroll-behavior: smooth; }
+}
+#main-screen, #finish-screen { min-height: 100dvh; }
+.totals { display: grid; gap: .55rem; text-align: center; }
+.totals label { font-size: .83rem; font-weight: 600; }
+.totals output { display: block; font: 550 clamp(1.25rem, 2.6vw, 1.85rem)/1.15 var(--mono); overflow-wrap: anywhere; }
+.session-panel a, #finish-screen a { color: var(--green); font-size: .92rem; font-weight: 600; padding: .7rem .25rem; }
+#finish-screen { border-top: 1px solid var(--line); padding: 1rem 0 3rem; }
+#finish-screen header { display: flex; justify-content: space-between; align-items: center; }
+.finish-body { max-width: 26rem; margin: 5dvh auto 0; text-align: center; }
+.finish-body .finish-symbol { width: clamp(128px, 24dvh, 200px); height: auto; aspect-ratio: 1; margin: 1.5rem auto; font-size: 1.6rem; font-weight: 650; }
+.finish-body p { color: #536458; font-size: .92rem; line-height: 1.5; }
+.finish-body label { display: flex; align-items: center; justify-content: space-between; gap: .6rem; text-align: left; margin-top: 1rem; }
+.finish-body label span { display: flex; gap: .5rem; align-items: center; width: 47%; flex: none; }
+.finish-body input { min-width: 0; width: 100%; padding: .65rem; border: 1px solid #aebbad; border-radius: 6px; }
+.finish-body b { min-width: 2em; }
+.finish-body [role=alert] { color: #963f21; }
+@media (max-width: 850px) {
+ .console { gap: 12px; padding-inline: 0; }
+}
+@media (max-width: 700px) {
  main { padding: 0 10px 12px; }
  .mast { padding: 10px 0; }
  .console { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); justify-items: center; gap: 9px; padding: 12px 0; }
  .dial { width: 138px; }
- .session-panel { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+ .step-panel { display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 .45rem; }
+ .step-label { grid-column: 1 / -1; }
+ #step { font-size: 2rem; }
+ .session-panel { align-items: center; gap: 0; margin: 0; }
+ #advance { padding: .35rem; font-size: .85rem; }
  #advance { min-width: 0; }
  .tools { gap: 2px; }
  .tools a, .tools button { padding: .45rem; }

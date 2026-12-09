@@ -24,9 +24,13 @@ mod app {
         editor: Option<Editor>,
         saved: Option<String>,
     }
+    fn status(message: &str) {
+        set_text("saved", message);
+        set_text("finish-saved", message);
+    }
     thread_local! { static APP: RefCell<App> = RefCell::new(App::default()); }
 
-    fn clock(s: u32) -> String {
+    fn clock(s: u64) -> String {
         format!("{:02}:{:02}", s / 60, s % 60)
     }
 
@@ -34,8 +38,12 @@ mod app {
         fn tick(&self) {
             let r = &self.roast;
             let (heat, rest) = r.clocks(now());
-            set_text("heat", &clock(heat));
-            set_text("rest", &clock(rest));
+            set_text("heat", &clock(heat.into()));
+            set_text("rest", &clock(rest.into()));
+            let (total, elapsed, energy) = r.totals((heat, rest));
+            set_text("total-heat", &clock(total));
+            set_text("elapsed", &clock(elapsed));
+            set_text("energy", &energy.to_string());
             let running = r.running_since_ms.is_some();
             let phase = if !running {
                 if r.current == 0 {
@@ -49,6 +57,7 @@ mod app {
                 "Interval"
             };
             set_text("phase", phase);
+            set_text("finish-phase", phase);
             let panel = el("app");
             if panel.attr("data-phase").as_deref() != Some(phase) {
                 panel.set_attr("data-phase", phase);
@@ -69,7 +78,7 @@ mod app {
                 },
             );
             set_text("row-count", &format!("{} rows", r.rows.len()));
-            if r.current > 0 {
+            if r.running_since_ms.is_some() {
                 el("finish").remove_attr("disabled")
             } else {
                 el("finish").set_attr("disabled", "")
@@ -85,25 +94,56 @@ mod app {
             }
             self.tick();
         }
+        fn show_measurements(&self) {
+            let r = &self.roast;
+            set_text("weight-unit", r.units.mass_label());
+            set_text("bean-unit", r.units.temp_label());
+            el("final-mass").set_value(&table::display_number(
+                r.roasted_mass.map(|x| r.units.weight(x)),
+            ));
+            el("final-temp").set_value(&table::display_number(
+                r.bean_temp.map(|x| r.units.temperature(x)),
+            ));
+            set_text("mass-error", "");
+            set_text("temp-error", "");
+        }
+        fn measurement(&mut self, field: Element) {
+            let mass = match field.attr("id").as_deref() {
+                Some("final-mass") => true,
+                Some("final-temp") => false,
+                _ => return,
+            };
+            let error = if mass { "mass-error" } else { "temp-error" };
+            if field.closest(":invalid").is_some() {
+                set_text(error, "Invalid number. Last saved value retained.");
+                return;
+            }
+            let Ok(value) = editor::decimal(&field.value(), !mass) else {
+                set_text(error, "Invalid number. Last saved value retained.");
+                return;
+            };
+            set_text(error, "");
+            let r = &mut self.roast;
+            if mass {
+                r.roasted_mass = value.map(|v| r.units.grams(v));
+            } else {
+                r.bean_temp = value.map(|v| r.units.celsius(v));
+            }
+            self.persist();
+        }
         fn persist(&mut self) {
             let serialized = serde_json::to_string(&self.roast).expect("session serialization");
             if let Ok(previous) = load(KEY) {
                 if previous != self.saved {
-                    set_text(
-                        "saved",
-                        "Another tab changed this log. Export your edits and reload.",
-                    );
+                    status("Another tab changed this log. Export your edits and reload.");
                     return;
                 }
             }
             if save(KEY, &serialized).is_ok() {
                 self.saved = Some(serialized);
-                set_text("saved", "Saved in this browser");
+                status("Saved in this browser");
             } else {
-                set_text(
-                    "saved",
-                    "Browser storage unavailable. Export JSON to keep this log.",
-                );
+                status("Browser storage unavailable. Export JSON to keep this log.");
             }
         }
         fn open(&mut self, edit: Editor) {
@@ -120,6 +160,9 @@ mod app {
             el("dialog").close();
             self.render(matches!(edit, Editor::New));
             self.persist();
+            if matches!(edit, Editor::New | Editor::Options) {
+                self.show_measurements();
+            }
             editor::return_focus(edit);
         }
         fn click(&mut self, e: Event) {
@@ -146,7 +189,6 @@ mod app {
                     r.stop(now());
                     self.render(false);
                     self.persist();
-                    self.open(Editor::Finish);
                 }
                 "toggle" => {
                     r.toggle(i, now());
@@ -217,15 +259,19 @@ mod app {
             match load(KEY) {
                 Ok(Some(json)) => {
                     match Roast::restore(&json) {
-                        Some(r) => {app.roast=r;app.saved=Some(json);set_text("saved","Restored from this browser");}
-                        None => {set_text("saved","Could not restore the saved log. Export this session to keep edits.");}
+                        Some(r) => {app.roast=r;app.saved=Some(json);status("Restored from this browser");}
+                        None => {status("Could not restore the saved log. Export this session to keep edits.");}
                     }
 
                 }
-                Ok(None)=>set_text("saved","New log"),
-                Err(_)=>set_text("saved","Browser storage unavailable. Export JSON to keep this log."),
+                Ok(None)=>status("New log"),
+                Err(_)=>status("Browser storage unavailable. Export JSON to keep this log."),
             }
             app.render(true);
+            app.show_measurements();
+        });
+        on("input", |event| {
+            APP.with_borrow_mut(|a| a.measurement(event.target()))
         });
         on("click", |event| APP.with_borrow_mut(|a| a.click(event)));
         on("submit", |event| {

@@ -1,12 +1,11 @@
 use crate::dom::*;
 use crate::model::{Roast, Row, MAX_ROWS};
-use crate::table::{display_number, escape, value, Column, COLUMNS, MARKS, WATTS};
+use crate::table::{escape, value, Column, COLUMNS, MARKS, WATTS};
 use std::fmt::Write;
 
 #[derive(Clone, Copy)]
 pub enum Editor {
     Cell(usize, Column),
-    Finish,
     Options,
     New,
 }
@@ -29,7 +28,6 @@ pub fn open(editor: Editor, roast: &Roast) {
             let actions = if c == Column::Marks { APPLY.into() } else { format!("<button type='button' data-act='clear'>Clear</button>{APPLY}") };
             (format!("Step {i:02} · {}", c.title(roast.units)), fields, actions)
         }
-        Editor::Finish => ("Finish roasting".into(), format!(r#"<button type="submit" class="finish-symbol primary">Finish</button><label>Roasted bean weight ({})<input id="final-mass" type="number" min="0" step="any" inputmode="decimal" value="{}"></label><label>Bean temperature ({})<input id="final-temp" type="number" step="any" inputmode="decimal" value="{}"></label>"#, roast.units.mass_label(),display_number(roast.roasted_mass.map(|x|roast.units.weight(x))),roast.units.temp_label(),display_number(roast.bean_temp.map(|x|roast.units.temperature(x)))), String::new()),
         Editor::Options => ("Log options".into(),format!("<label>Total rows (including step 00)<input id='capacity' type='number' min='{}' max='{MAX_ROWS}' value='{}'></label><small>Rows can be added up to {MAX_ROWS}.</small><label class='check'><input id='use-f' type='checkbox' {}>Temperature in °F</label><label class='check'><input id='use-oz' type='checkbox' {}>Weight in oz</label>",roast.rows.len(),roast.rows.len(),if roast.units.fahrenheit {"checked"} else {""},if roast.units.ounces {"checked"} else {""}), format!("{}{APPLY}",if roast.running_since_ms.is_none() {"<button type='button' data-act='new'>New roast…</button>"} else {""})),
         Editor::New => ("Start a new log?".into(),"Export this log first if you want to keep a copy. A new log replaces the saved session in this browser.".into(),"<button type='button' data-act='close'>Cancel</button><button class='primary'>Create new log</button>".into()),
     };
@@ -52,7 +50,6 @@ pub fn open(editor: Editor, roast: &Roast) {
         }
         Editor::Cell(_, Column::Marks) => el("turn-mode").focus(),
         Editor::Cell(_, _) => el("number").focus(),
-        Editor::Finish => el("final-mass").focus(),
         Editor::Options => el("capacity").focus(),
         Editor::New => {}
     }
@@ -146,7 +143,7 @@ fn marks_field(roast: &Roast, i: usize) -> String {
     html
 }
 
-fn decimal(raw: &str, negative: bool) -> Result<Option<f64>, &'static str> {
+pub fn decimal(raw: &str, negative: bool) -> Result<Option<f64>, &'static str> {
     if raw.is_empty() {
         return Ok(None);
     }
@@ -219,20 +216,6 @@ pub fn apply(editor: Editor, roast: &mut Roast, clear: bool, now: f64) -> Result
             roast.rows.resize_with(size, Row::default);
             roast.units.fahrenheit = el("use-f").checked();
             roast.units.ounces = el("use-oz").checked();
-        }
-        Editor::Finish => {
-            let weight = decimal(&el("final-mass").value(), false)?;
-            let temp = decimal(&el("final-temp").value(), true)?;
-            if el("final-mass").value()
-                != display_number(roast.roasted_mass.map(|v| roast.units.weight(v)))
-            {
-                roast.roasted_mass = weight.map(|x| roast.units.grams(x));
-            }
-            if el("final-temp").value()
-                != display_number(roast.bean_temp.map(|v| roast.units.temperature(v)))
-            {
-                roast.bean_temp = temp.map(|x| roast.units.celsius(x));
-            }
         }
         Editor::New => *roast = Roast::default(),
     }

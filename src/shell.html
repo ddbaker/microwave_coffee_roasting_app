@@ -1,13 +1,19 @@
+<div id="main-screen" tabindex="-1">
 <header class="mast"><div class="brand"><span class="roast-icon" aria-hidden="true">◒</span><h1>Roast log</h1></div><div class="tools"><a id="export" download="roast-log.json" data-act="export" href="#">Export JSON</a><button data-act="options">Log options</button></div></header>
 <section class="console" aria-label="Roast controls">
   <div class="dial" aria-label="Step timers">
     <div id="heat-face"><span>Microwave</span><output id="heat">00:00</output></div>
     <div id="rest-face"><span>Interval</span><output id="rest">00:00</output></div>
   </div>
+  <section class="totals" aria-label="Roast totals">
+    <label>Microwave<output id="total-heat" aria-live="off">00:00</output></label>
+    <label>Total Elapsed Time<output id="elapsed" aria-live="off">00:00</output></label>
+    <label>Total Watt <small>(W·s)</small><output id="energy" aria-live="off">0</output></label>
+  </section>
   <div class="step-panel"><div class="step-label">Current step</div><div id="step">00</div>
     <button id="advance" class="primary" data-act="advance">Start step</button>
   </div>
-  <div class="session-panel"><span class="phase" id="phase">Ready</span><button id="finish" data-act="finish" disabled>Finish roasting</button></div>
+  <div class="session-panel"><span class="phase" id="phase">Ready</span><a href="#finish-screen">Finish screen ↓</a></div>
 </section>
 <section aria-labelledby="log-title"><div class="table-title"><h2 id="log-title">Step log</h2><span id="row-count"></span></div>
 <div id="log-scroll" tabindex="0" aria-label="Scrollable step log"><table><thead><tr>
@@ -17,6 +23,20 @@
 <th scope="col">Mass <small id='mass-unit'>(g)</small></th><th scope="col">Obs.M</th>
 </tr></thead><tbody id="rows"></tbody></table></div></section>
 <div class="foot"><span id="saved" role="status"></span><span id="message" role="status"></span></div>
+</div>
+<section id="finish-screen" tabindex="-1" aria-labelledby="finish-title">
+  <header><a href="#main-screen">↑ Back to log</a><span id="finish-phase" class="phase" role="status"></span></header>
+  <div class="finish-body">
+    <h2 id="finish-title">Finish roasting</h2>
+    <button id="finish" class="finish-symbol" data-act="finish" disabled>Finish</button>
+    <p>Finish stops the timers. Both measurements are optional and save automatically.</p>
+    <label>Roasted Bean Weight <span><input id="final-mass" type="number" min="0" step="any" inputmode="decimal" aria-describedby="mass-error"><b id="weight-unit">g</b></span></label>
+    <small id="mass-error" role="alert"></small>
+    <label>Bean Temp <span><input id="final-temp" type="number" step="any" inputmode="decimal" aria-describedby="temp-error"><b id="bean-unit">°C</b></span></label>
+    <small id="temp-error" role="alert"></small>
+    <p id="finish-saved" role="status"></p>
+  </div>
+</section>
 <dialog id="dialog" aria-labelledby="edit-title">
 <form id="editor"><header><h2 id="edit-title"></h2><button type="button" class="close" aria-label="Close" data-act="close">×</button></header>
 <div id="fields"></div><p id="edit-error" role="alert"></p><footer id="actions"></footer></form></dialog>

@@ -5,6 +5,9 @@ pub const MAX_ROWS: usize = 100;
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Row {
     pub invalid: bool,
+    // A skipped plan must stay out of totals even if later enabled.
+    #[serde(default)]
+    pub skipped: bool,
     pub power: Option<u32>,
     pub seconds: Option<u32>,
     pub volume: Option<f64>,
@@ -123,6 +126,30 @@ impl Roast {
         (heat, elapsed - heat)
     }
 
+    /// Completed rows contain actual times. Only the running row needs live clocks.
+    pub fn totals(&self, live: (u32, u32)) -> (u64, u64, u128) {
+        let mut heat = 0;
+        let mut elapsed = 0;
+        let mut energy = 0;
+        for (i, row) in self.rows.iter().enumerate().take(self.current + 1).skip(1) {
+            if row.invalid || row.skipped {
+                continue;
+            }
+            let (seconds, interval) = if i == self.current && self.running_since_ms.is_some() {
+                live
+            } else {
+                (
+                    row.seconds.unwrap_or_default(),
+                    row.interval.unwrap_or_default(),
+                )
+            };
+            heat += u64::from(seconds);
+            elapsed += u64::from(seconds) + u64::from(interval);
+            energy += u128::from(row.power.unwrap_or_default()) * u128::from(seconds);
+        }
+        (heat, elapsed, energy)
+    }
+
     pub fn edit_seconds(&mut self, index: usize, value: Option<u32>, now: f64) {
         if index == self.current && self.running_since_ms.is_some() {
             let (heat, interval) = self.clocks(now);
@@ -168,6 +195,9 @@ impl Roast {
         self.stop(now);
         self.rows[next].power = power;
         self.rows[next].seconds = seconds;
+        for row in &mut self.rows[self.current + 1..next] {
+            row.skipped = true;
+        }
         self.current = next;
         self.running_since_ms = Some(now);
         self.stopped = (0, 0);
@@ -219,6 +249,48 @@ impl Roast {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn totals_follow_seconds_interval_stop_and_resume() {
+        let mut r = Roast::default();
+        assert_eq!(r.totals(r.clocks(0.)), (0, 0, 0));
+        r.advance(0.).unwrap();
+        for t in 0..=60u64 {
+            assert_eq!(
+                r.totals(r.clocks(t as f64 * 1000.)),
+                (t, t, 300 * u128::from(t))
+            );
+        }
+        assert_eq!(r.totals(r.clocks(84000.)), (60, 84, 18000));
+        r.rows[2].power = Some(600);
+        r.advance(84000.).unwrap();
+        r.stop(99000.);
+        let mut r = Roast::restore(&serde_json::to_string(&r).unwrap()).unwrap();
+        assert_eq!(r.totals(r.clocks(200000.)), (75, 99, 27000));
+        r.advance(200000.).unwrap();
+        assert_eq!(r.totals(r.clocks(201000.)), (76, 100, 27300));
+    }
+
+    #[test]
+    fn corrections_and_skipped_plans_survive_edits() {
+        let mut r = Roast::default();
+        r.toggle(1, 0.);
+        r.advance(0.).unwrap();
+        r.toggle(1, 0.);
+        r.edit_seconds(2, Some(20), 25000.);
+        assert_eq!(r.totals(r.clocks(25000.)), (20, 25, 6000));
+        r.edit_seconds(2, Some(30), 46000.);
+        assert_eq!(r.totals(r.clocks(46000.)), (26, 26, 7800));
+        r.stop(47000.);
+        r.rows[2].power = Some(600);
+        r.rows[2].seconds = Some(15);
+        r.rows[2].interval = Some(27);
+        assert_eq!(r.totals(r.clocks(48000.)), (15, 42, 9000));
+        r.toggle(2, 48000.);
+        assert_eq!(r.totals(r.clocks(49000.)), (0, 0, 0));
+        r.toggle(2, 49000.);
+        assert_eq!(r.totals(r.clocks(50000.)), (15, 42, 9000));
+    }
 
     #[test]
     fn counters_follow_time_map_then_rebase_as_in_additional_notes() {
