@@ -20,6 +20,7 @@ button:focus-visible, a:focus-visible, [tabindex]:focus-visible { outline: 3px s
 .primary { color: white; background: var(--green); border-color: var(--green); font-weight: 650; }
 .primary:hover { background: #183e31; }
 .mast, .brand, .tools, .console, .table-title, .session-panel, .foot, dialog header, dialog footer { display: flex; align-items: center; }
+[data-phase="Microwave"] .mast, [data-phase="Interval"] .mast { display: none; }
 .mast { justify-content: space-between; gap: 10px; padding: 17px 0; border-bottom: 1px solid var(--line); }
 .brand, .tools { gap: .55rem; }
 .brand h1 { font-size: 1.3rem; letter-spacing: -.05em; margin: 0; }
