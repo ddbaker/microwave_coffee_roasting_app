@@ -1,7 +1,21 @@
 param([string]$Bindgen = "wasm-bindgen")
 $ErrorActionPreference = "Stop"
 Push-Location $PSScriptRoot
+$previousFlags = $env:CARGO_ENCODED_RUSTFLAGS
 try {
+    # Rust embeds source locations in Wasm, including paths under the Windows profile.
+    $separator = [char]31
+    $flags = @()
+    if ($previousFlags) {
+        $flags += $previousFlags.Split($separator)
+    } elseif ($env:RUSTFLAGS) {
+        $flags += $env:RUSTFLAGS.Split(' ', [StringSplitOptions]::RemoveEmptyEntries)
+    }
+    if ($env:USERPROFILE) {
+        $flags += "--remap-path-prefix=$env:USERPROFILE=/build"
+    }
+    $flags += "--remap-path-prefix=$PSScriptRoot=/project"
+    $env:CARGO_ENCODED_RUSTFLAGS = $flags -join $separator
     & cargo build --lib --locked --release --target wasm32-unknown-unknown
     if ($LASTEXITCODE -ne 0) { throw "Rust/Wasm build failed." }
     $targetPath = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "target" }
@@ -9,7 +23,11 @@ try {
     & $Bindgen --target no-modules --no-typescript --out-name roast_log --out-dir $bindings (Join-Path $targetPath "wasm32-unknown-unknown/release/roast_log.wasm")
     if ($LASTEXITCODE -ne 0) { throw "Binding generation failed. Use wasm-bindgen-cli 0.2.128." }
     $glue = [IO.File]::ReadAllText((Resolve-Path (Join-Path $bindings "roast_log.js")))
-    $wasm = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path (Join-Path $bindings "roast_log_bg.wasm"))))
+    $bytes = [IO.File]::ReadAllBytes((Resolve-Path (Join-Path $bindings "roast_log_bg.wasm")))
+    if ([Text.Encoding]::UTF8.GetString($bytes) -match '(?i)[a-z]:[\\/]+Users[\\/]+') {
+        throw "Wasm contains a Windows user profile path. Check Rust path remapping before publishing."
+    }
+    $wasm = [Convert]::ToBase64String($bytes)
     $style = [IO.File]::ReadAllText((Resolve-Path "style.css"))
     $html = @"
 <!doctype html>
@@ -31,5 +49,6 @@ try {
     [IO.File]::WriteAllText((Join-Path $dest "index.html"), $html, [Text.UTF8Encoding]::new($false))
     Write-Output "Built web/index.html"
 } finally {
+    $env:CARGO_ENCODED_RUSTFLAGS = $previousFlags
     Pop-Location
 }
