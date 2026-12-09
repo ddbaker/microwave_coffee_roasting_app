@@ -53,9 +53,10 @@ td, tbody th { padding: 0; border-bottom: 1px dashed #ccd0c6; height: 46px; }
 tbody tr:last-child > * { border-bottom: 0; }
 tbody button { border: 0; border-radius: 3px; background: transparent; height: 43px; font-size: .94rem; }
 tbody th button { display: flex; align-items: center; gap: 7px; font-family: var(--mono); padding: 0 6px; font-weight: 550; }
-tbody i { background: #527da3; width: 10px; height: 10px; flex: none; border-radius: 50%; }
+tbody i { background: transparent; width: 10px; height: 10px; flex: none; border-radius: 50%; }
 tr.active { background: #dcebdc; }
-tr[data-current=true] i { background: #238148; }
+tr[data-progress=completed] i { background: #245bc4; }
+tr[data-progress=running] i { background: #17aa48; box-shadow: 0 0 0 1px #146936; }
 tr.next { background: #fcf0c6; }
 tr.invalid { background: #e5e6e3; color: #677168; }
 tr.invalid i { background: #969c95; }

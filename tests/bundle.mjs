@@ -38,6 +38,10 @@ function boot() {
   })
   return {
     get, click: id => events.click({target:get(id)}),
+    progress(...expected) {
+      assert.deepEqual(expected.map((_,i)=>get('r'+i).attrs['data-progress']),expected)
+    },
+    toggle(i) { events.click({target:new Element({'data-act':'toggle','data-i':String(i)})}) },
     input(id,v) { get(id).value=v; events.input({target:get(id)}) },
     totals(ms,heat,elapsed,energy) {
       now=ms
@@ -48,23 +52,28 @@ function boot() {
 }
 
 let app=boot()
+app.progress('pending','pending','pending')
 app.totals(0,'00:00','00:00',0)
 app.input('final-mass','12.5')
 app.input('final-mass','')
 app.click('advance')
+app.progress('completed','running','pending')
 for(let i=1;i<=59;i++){
   const t='00:'+String(i).padStart(2,'0')
   app.totals(i*1000,t,t,300*i)
 }
 app.totals(84000,'01:00','01:24',18000)
+app.progress('completed','running','pending')
 app.click('finish')
 app.totals(90000,'01:00','01:24',18000)
+app.progress('completed','completed','pending')
 assert.equal(app.get('finish-phase').textContent,'Stopped')
 app.input('final-temp','82.5')
 app=boot()
 assert.equal(app.get('final-temp').value,'82.5')
 assert.equal(app.get('final-mass').value,'')
 app.click('advance')
+app.progress('completed','completed','running','pending')
 app.input('final-mass','0')
 app.totals(92000,'01:02','01:26',18600)
 app.click('finish')
@@ -87,4 +96,11 @@ app.click('export')
 const metric=JSON.parse(decodeURIComponent(app.get('export').attrs.href.split(',')[1]))
 assert.equal(metric.bean_temp,0)
 assert.ok(Math.abs(metric.roasted_mass-28.349523125)<1e-6)
+app.toggle(3)
+app.progress('completed','completed','completed','disabled','pending')
+app.click('advance')
+app.toggle(3)
+app.progress('completed','completed','completed','skipped','running','pending')
+app.click('advance')
+app.progress('completed','completed','completed','skipped','completed','running')
 console.log('Bundled Wasm passed timers, finish, optional measurements, restore, resume and JSON checks.')

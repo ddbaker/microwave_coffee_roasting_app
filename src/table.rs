@@ -108,7 +108,17 @@ pub fn rows(r: &Roast) -> String {
         next
     };
     for (i, row) in r.rows.iter().enumerate() {
-        let active = i == r.current && (r.running_since_ms.is_some() || i == 0);
+        let progress = if row.invalid {
+            "disabled"
+        } else if row.skipped {
+            "skipped"
+        } else if i == r.current && r.running_since_ms.is_some() {
+            "running"
+        } else if i < r.current || (i == r.current && i != 0) {
+            "completed"
+        } else {
+            "pending"
+        };
         let class = if row.invalid {
             "invalid"
         } else if highlighted == Some(i) {
@@ -119,7 +129,7 @@ pub fn rows(r: &Roast) -> String {
             ""
         };
         let validity = if row.invalid { "invalid" } else { "valid" };
-        write!(html, r#"<tr id="r{i}" class="{class}" data-current="{active}"><th scope="row"><button data-act="toggle" data-i="{i}" aria-label="Step {i}, {validity}, toggle validity" aria-pressed="{}" title="Toggle row validity"><i></i>{i:02}</button></th>"#, !row.invalid).unwrap();
+        write!(html, r#"<tr id="r{i}" class="{class}" data-progress="{progress}"><th scope="row"><button data-act="toggle" data-i="{i}" aria-label="Step {i}, {validity}, {progress}, toggle validity" aria-pressed="{}" title="Toggle row validity"><i aria-hidden="true"></i>{i:02}</button></th>"#, !row.invalid).unwrap();
         for (j, col) in COLUMNS.into_iter().enumerate() {
             let display = if col == Column::Marks {
                 let mut marks = Vec::new();
