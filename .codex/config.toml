@@ -1,0 +1,19 @@
+# Mozilla Firefox MCP 0.11.2, local to this trusted project.
+[mcp_servers.firefox]
+command = 'C:/Program Files/nodejs/node.exe'
+args = [
+  'D:/devel/microwave_coffee_roasting_app/.codex/firefox-runtime/node_modules/@mozilla/firefox-mcp/dist/index.js',
+  '--firefox-path', 'C:/Program Files/Mozilla Firefox/firefox.exe',
+  '--profile-path', 'D:/devel/microwave_coffee_roasting_app/.codex/firefox-runtime/profile',
+  '--tool-preset', 'slim',
+  '--pref', 'browser.download.folderList=2',
+  '--pref', 'browser.download.dir=D:\devel\microwave_coffee_roasting_app\.codex\firefox-runtime\downloads',
+  '--viewport', '1280x800'
+]
+cwd = 'D:/devel/microwave_coffee_roasting_app/.codex/firefox-runtime'
+startup_timeout_sec = 90
+tool_timeout_sec = 90
+
+[mcp_servers.firefox.env]
+PATH = 'D:\devel\microwave_coffee_roasting_app\.codex\firefox-runtime;C:\Program Files\nodejs;C:\Windows\System32;C:\Windows'
+GECKODRIVER_CACHE_DIR = 'D:/devel/microwave_coffee_roasting_app/.codex/firefox-runtime'
